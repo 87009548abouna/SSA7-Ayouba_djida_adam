@@ -1,5 +1,4 @@
 node {
-
     stage('Checkout GitHub') {
         checkout scm
     }
@@ -45,5 +44,52 @@ node {
                 '''
             }
         }
+    }
+
+    stage('Docker Build') {
+        sh '''
+            docker build \
+            -t ayoubadjida/ayoubadjidaadam-ssa7-gestiondesprojets:latest \
+            backend
+        '''
+    }
+
+    stage('Docker Push') {
+        withCredentials([
+            usernamePassword(
+                credentialsId: 'dockerhub-credentials',
+                usernameVariable: 'DOCKERHUB_USER',
+                passwordVariable: 'DOCKERHUB_TOKEN'
+            )
+        ]) {
+            sh '''
+                set +x
+                DOCKER_CONFIG="$(mktemp -d)"
+                export DOCKER_CONFIG
+                trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+
+                printf '%s' "$DOCKERHUB_TOKEN" | \
+                docker login -u "$DOCKERHUB_USER" --password-stdin
+
+                docker push ayoubadjida/ayoubadjidaadam-ssa7-gestiondesprojets:latest
+            '''
+        }
+    }
+
+    stage('Docker Deploy') {
+        sh '''
+            docker compose \
+            --env-file /var/lib/jenkins/gestiondesprojets.env \
+            -p devops-appgestiondesprojets \
+            up -d --wait --wait-timeout 180
+
+            docker compose \
+            --env-file /var/lib/jenkins/gestiondesprojets.env \
+            -p devops-appgestiondesprojets ps
+
+            curl -fsS --retry 20 --retry-all-errors \
+            --retry-delay 5 --max-time 10 \
+            http://localhost:8081/entreprise/all
+        '''
     }
 }
