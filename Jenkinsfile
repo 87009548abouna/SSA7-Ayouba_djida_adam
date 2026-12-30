@@ -57,11 +57,19 @@ node {
                          fingerprint: true
     }
 
-    stage('Docker Build') {
+    stage('Docker Build Backend') {
         sh '''
             docker build \
             -t ayoubadjida/ayoubadjidaadam-ssa7-gestiondesprojets:latest \
             backend
+        '''
+    }
+
+    stage('Docker Build Frontend') {
+        sh '''
+            docker build \
+            -t ayoubadjida/ayoubadjidaadam-ssa7-gestiondesprojets-frontend:latest \
+            frontend
         '''
     }
 
@@ -83,6 +91,7 @@ node {
                 docker login -u "$DOCKERHUB_USER" --password-stdin
 
                 docker push ayoubadjida/ayoubadjidaadam-ssa7-gestiondesprojets:latest
+		docker push ayoubadjida/ayoubadjidaadam-ssa7-gestiondesprojets-frontend:latest
             '''
         }
     }
@@ -101,6 +110,10 @@ node {
             curl -fsS --retry 20 --retry-all-errors \
             --retry-delay 5 --max-time 10 \
             http://localhost:8081/entreprise/all
+
+            curl -fsS --retry 20 --retry-all-errors \
+            --retry-delay 5 --max-time 10 \
+            http://localhost:4200/api/entreprise/all
         '''
     }
 }

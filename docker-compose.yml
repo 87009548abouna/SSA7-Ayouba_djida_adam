@@ -30,6 +30,12 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
-
+  frontend:
+    image: ayoubadjida/ayoubadjidaadam-ssa7-gestiondesprojets-frontend:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4200:80"
+    depends_on:
+      - backend
 volumes:
   mysql_data:
